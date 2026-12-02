@@ -4,12 +4,13 @@ import { after, before, describe, it } from "node:test";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 
-import { configureApp } from "../src/commons/http/configure-app.js";
-import { HttpCommonModule } from "../src/commons/http/http-common.module.js";
-import { CreateUserSchema } from "../src/user/dto/create-user.dto.js";
-import { UpdateUserSchema } from "../src/user/dto/update-user.dto.js";
-import { UserController } from "../src/user/user.controller.js";
-import { UserService } from "../src/user/user.service.js";
+import { configureApp } from "@/commons/http/configure-app.js";
+import { HttpCommonModule } from "@/commons/http/http-common.module.js";
+import { CreateUserSchema } from "@/user/dto/create-user.dto.js";
+import { UpdateUserSchema } from "@/user/dto/update-user.dto.js";
+import { UserController } from "@/user/user.controller.js";
+import { UserService } from "@/user/user.service.js";
+
 import { createTestConfigModule } from "./support/test-config.module.js";
 
 import type { INestApplication } from "@nestjs/common";

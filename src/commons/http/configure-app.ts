@@ -1,7 +1,8 @@
 import { VERSION_NEUTRAL, VersioningType } from "@nestjs/common";
 
-import { AppConfigService } from "../config/configuration.js";
-import { setupSwagger } from "../swagger/setupSwagger.js";
+import { AppConfigService } from "@/commons/config/configuration.js";
+import { setupSwagger } from "@/commons/swagger/setupSwagger.js";
+
 import { RequestContextMiddleware } from "./request-context.middleware.js";
 
 import type { INestApplication } from "@nestjs/common";

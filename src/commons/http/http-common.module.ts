@@ -5,8 +5,9 @@ import {
 } from "@nestjs/common";
 import { APP_FILTER, APP_PIPE } from "@nestjs/core";
 
-import { HttpExceptionsFilter } from "../filters/http-exception/http-exception.filter.js";
-import { LoggerModule } from "../logger/logger.module.js";
+import { HttpExceptionsFilter } from "@/commons/filters/http-exception/http-exception.filter.js";
+import { LoggerModule } from "@/commons/logger/logger.module.js";
+
 import { RequestContextMiddleware } from "./request-context.middleware.js";
 
 @Module({

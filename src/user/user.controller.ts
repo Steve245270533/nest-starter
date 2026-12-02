@@ -18,15 +18,16 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 
-import { Result } from "../commons/utils/result.js";
-import { CreateUserSchema } from "./dto/create-user.dto.js";
-import { UpdateUserSchema } from "./dto/update-user.dto.js";
-import { UserQuerySchema } from "./dto/user-query.dto.js";
+import { Result } from "@/commons/utils/result.js";
+import { CreateUserSchema } from "@/user/dto/create-user.dto.js";
+import { UpdateUserSchema } from "@/user/dto/update-user.dto.js";
+import { UserQuerySchema } from "@/user/dto/user-query.dto.js";
 import {
   UserIdSchema,
   UserPageResponseSchema,
   UserResponseSchema,
-} from "./dto/user.dto.js";
+} from "@/user/dto/user.dto.js";
+
 import { UserService } from "./user.service.js";
 
 import type { CreateUserDto } from "./dto/create-user.dto.js";

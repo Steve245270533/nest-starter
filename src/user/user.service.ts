@@ -1,13 +1,13 @@
+import { Prisma } from "@generated/client.js";
 import { Injectable, NotFoundException } from "@nestjs/common";
 
-import { Prisma } from "../../prisma/generated/client.js";
-import { PrismaService } from "../prisma/prisma.service.js";
+import { PrismaService } from "@/prisma/prisma.service.js";
 
-import type { User } from "../../prisma/generated/client.js";
 import type { CreateUserDto } from "./dto/create-user.dto.js";
 import type { UpdateUserDto } from "./dto/update-user.dto.js";
 import type { UserQueryDto } from "./dto/user-query.dto.js";
 import type { UserDto } from "./dto/user.dto.js";
+import type { User } from "@generated/client.js";
 
 @Injectable()
 export class UserService {

@@ -6,7 +6,7 @@ import {
   Logger,
 } from "@nestjs/common";
 
-import { Result } from "../../utils/result.js";
+import { Result } from "@/commons/utils/result.js";
 
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import type { Request, Response } from "express";

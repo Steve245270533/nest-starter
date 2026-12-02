@@ -4,13 +4,13 @@ import { after, before, describe, it } from "node:test";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 
-import { AppModule } from "../src/app.module.js";
-import { configureApp } from "../src/commons/http/configure-app.js";
-import { PrismaService } from "../src/prisma/prisma.service.js";
+import { AppModule } from "@/app.module.js";
+import { configureApp } from "@/commons/http/configure-app.js";
+import { PrismaService } from "@/prisma/prisma.service.js";
 import {
   UserPageResponseSchema,
   UserResponseSchema,
-} from "../src/user/dto/user.dto.js";
+} from "@/user/dto/user.dto.js";
 
 import type { INestApplication } from "@nestjs/common";
 import type { OpenAPIObject } from "@nestjs/swagger";

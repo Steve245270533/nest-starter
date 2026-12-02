@@ -13,6 +13,15 @@
       "legacyDecorator": true,
       "decoratorMetadata": true,
       "useDefineForClassFields": false
+    },
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ],
+      "@generated/*": [
+        "prisma/generated/*"
+      ]
     }
   },
   "minify": false,

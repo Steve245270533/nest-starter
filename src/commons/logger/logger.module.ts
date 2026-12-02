@@ -6,7 +6,8 @@ import {
 import * as winston from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
 
-import { AppConfigService } from "../config/configuration.js";
+import { AppConfigService } from "@/commons/config/configuration.js";
+
 import { getRequestId } from "./request-context.js";
 
 const attachRequestId = winston.format((info) => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { paginationSchema, responseSchema } from "../../commons/dto/index.js";
+import { paginationSchema, responseSchema } from "@/commons/dto/index.js";
+
 import { CreateUserSchema } from "./create-user.dto.js";
 
 export const UserIdSchema = z.coerce

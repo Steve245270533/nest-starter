@@ -1,9 +1,10 @@
 import { NestFactory } from "@nestjs/core";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 
+import { AppConfigService } from "@/commons/config/configuration.js";
+import { configureApp } from "@/commons/http/configure-app.js";
+
 import { AppModule } from "./app.module.js";
-import { AppConfigService } from "./commons/config/configuration.js";
-import { configureApp } from "./commons/http/configure-app.js";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });

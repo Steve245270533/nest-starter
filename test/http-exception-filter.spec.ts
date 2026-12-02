@@ -1,25 +1,35 @@
 import assert from "node:assert/strict";
+import { Writable } from "node:stream";
 import { after, before, describe, it } from "node:test";
 
+import { Prisma } from "@generated/client.js";
 import {
   BadRequestException,
   Controller,
   Get,
   Logger,
   NotFoundException,
+  Param,
   Res,
 } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import {
+  WINSTON_MODULE_NEST_PROVIDER,
+  WINSTON_MODULE_PROVIDER,
+} from "nest-winston";
 import request from "supertest";
+import { transports } from "winston";
 
-import { configureApp } from "../src/commons/http/configure-app.js";
-import { HttpCommonModule } from "../src/commons/http/http-common.module.js";
-import { getRequestId } from "../src/commons/logger/request-context.js";
-import { Result } from "../src/commons/utils/result.js";
+import { configureApp } from "@/commons/http/configure-app.js";
+import { HttpCommonModule } from "@/commons/http/http-common.module.js";
+import { getRequestId } from "@/commons/logger/request-context.js";
+import { Result } from "@/commons/utils/result.js";
+
 import { createTestConfigModule } from "./support/test-config.module.js";
 
 import type { INestApplication } from "@nestjs/common";
 import type { Response } from "express";
+import type { Logger as WinstonLogger } from "winston";
 
 @Controller("errors")
 class ErrorController {
@@ -28,6 +38,15 @@ class ErrorController {
     return Promise.reject(
       new Error("Can't reach database server: private connection details"),
     );
+  }
+
+  @Get("prisma/:code")
+  prisma(@Param("code") code: string) {
+    throw new Prisma.PrismaClientKnownRequestError("private database details", {
+      code,
+      clientVersion: Prisma.prismaVersion.client,
+      meta: { target: ["private_column"] },
+    });
   }
 
   @Get("business")
@@ -62,7 +81,15 @@ void describe("HTTP exception responses and request tracing", () => {
   let app: INestApplication<Parameters<typeof request>[0]>;
   const logs: Array<{
     level: "log" | "warn" | "error";
-    message: unknown;
+    message:
+      | string
+      | {
+          message: string;
+          method: string;
+          path: string;
+          statusCode: number;
+          durationMs: number;
+        };
     stack?: string;
     context?: string;
     requestId?: string;
@@ -78,10 +105,10 @@ void describe("HTTP exception responses and request tracing", () => {
     })
       .overrideProvider(Logger)
       .useValue({
-        log: (message: unknown, context?: string) => {
+        log: (message: (typeof logs)[number]["message"], context?: string) => {
           logs.push({ level: "log", message, context });
         },
-        warn: (message: unknown, context?: string) => {
+        warn: (message: (typeof logs)[number]["message"], context?: string) => {
           logs.push({
             level: "warn",
             message,
@@ -89,7 +116,11 @@ void describe("HTTP exception responses and request tracing", () => {
             requestId: getRequestId(),
           });
         },
-        error: (message: unknown, stack?: string, context?: string) => {
+        error: (
+          message: (typeof logs)[number]["message"],
+          stack?: string,
+          context?: string,
+        ) => {
           logs.push({ level: "error", message, stack, context });
         },
       })
@@ -119,8 +150,10 @@ void describe("HTTP exception responses and request tracing", () => {
       (entry) => entry.context === "HttpExceptionsFilter",
     );
     assert.equal(errors.length, 1);
+    const errorMessage = errors[0]?.message;
+    assert.ok(typeof errorMessage === "string");
     assert.match(
-      String(errors[0]?.message),
+      errorMessage,
       /^GET \/api\/errors\/database - Can't reach database server/,
     );
     assert.equal(typeof errors[0]?.stack, "string");
@@ -135,10 +168,21 @@ void describe("HTTP exception responses and request tracing", () => {
     await request(app.getHttpServer()).get("/api/errors/database").expect(500);
 
     const accessLogs = logs.filter((entry) => entry.context === "HTTP");
+    for (const { message } of accessLogs) {
+      assert.ok(typeof message === "object");
+      assert.equal(message.method, "GET");
+      assert.ok(!message.path.includes("?"));
+      assert.equal(typeof message.statusCode, "number");
+      assert.equal(typeof message.durationMs, "number");
+      assert.ok(message.durationMs >= 0);
+    }
     assert.deepEqual(
       accessLogs.map(({ level, message }) => [
         level,
-        String(message).replace(/ [\d.]+ms$/, ""),
+        (typeof message === "string" ? message : message.message).replace(
+          / [\d.]+ms$/,
+          "",
+        ),
       ]),
       [
         ["log", "GET /api/errors/trace 200"],
@@ -147,6 +191,19 @@ void describe("HTTP exception responses and request tracing", () => {
       ],
     );
   });
+
+  for (const code of ["P2002", "P2003", "P2025", "P2024"]) {
+    void it(`treats unhandled Prisma ${code} as an internal error`, async () => {
+      logs.length = 0;
+      await request(app.getHttpServer())
+        .get(`/api/errors/prisma/${code}`)
+        .expect(500, { code: 500, msg: "Internal server error", data: null });
+      assert.equal(
+        logs.filter((entry) => entry.context === "HttpExceptionsFilter").length,
+        1,
+      );
+    });
+  }
 
   void it("preserves incoming X-Request-Id across AsyncLocalStorage and response headers", async () => {
     const customId = "req-trace-12345";
@@ -210,7 +267,10 @@ void describe("HTTP exception responses and request tracing", () => {
       assert.deepEqual(
         accessLogs.map(({ level, message, requestId }) => ({
           level,
-          message: String(message).replace(/ [\d.]+ms$/, ""),
+          message: (typeof message === "string"
+            ? message
+            : message.message
+          ).replace(/ [\d.]+ms$/, ""),
           requestId,
         })),
         [
@@ -287,4 +347,73 @@ void describe("HTTP exception responses and request tracing", () => {
         data: null,
       });
   });
+});
+
+void it("emits production access metadata as top-level JSON fields through Nest and Winston", async () => {
+  const lines: string[] = [];
+  const stream = new Writable({
+    write(chunk: Buffer, _encoding, callback) {
+      lines.push(chunk.toString());
+      callback();
+    },
+  });
+  const module = await Test.createTestingModule({
+    imports: [
+      createTestConfigModule({ file: false, access: true }, "production"),
+      HttpCommonModule,
+    ],
+    controllers: [ErrorController],
+  }).compile();
+  const app: INestApplication<Parameters<typeof request>[0]> =
+    module.createNestApplication({
+      logger: false,
+    });
+  const winston = app.get<WinstonLogger>(WINSTON_MODULE_PROVIDER);
+  const consoleTransport = winston.transports[0];
+  assert.ok(consoleTransport?.format);
+  winston.clear();
+  winston.add(
+    new transports.Stream({ stream, format: consoleTransport.format }),
+  );
+  app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
+  try {
+    await configureApp(app);
+    await app.init();
+    for (const { path, status, level } of [
+      { path: "trace", status: 200, level: "info" },
+      { path: "business", status: 404, level: "warn" },
+      { path: "database", status: 500, level: "error" },
+    ]) {
+      lines.length = 0;
+      await request(app.getHttpServer())
+        .get(`/api/errors/${path}?token=secret`)
+        .set("X-Request-Id", "production-access-test")
+        .expect(status);
+      const entries: unknown[] = lines.map((line): unknown => JSON.parse(line));
+      const access = entries.filter(
+        (entry) =>
+          typeof entry === "object" &&
+          entry !== null &&
+          "context" in entry &&
+          entry.context === "HTTP",
+      );
+      assert.equal(access.length, 1);
+      const entry = access[0];
+      assert.ok(
+        typeof entry === "object" && entry !== null && "durationMs" in entry,
+      );
+      assert.partialDeepStrictEqual(entry, {
+        level,
+        method: "GET",
+        path: `/api/errors/${path}`,
+        statusCode: status,
+        requestId: "production-access-test",
+      });
+      assert.equal(typeof entry.durationMs, "number");
+      assert.ok(Number.isFinite(entry.durationMs));
+      assert.ok(!lines.join("").includes("secret"));
+    }
+  } finally {
+    await app.close();
+  }
 });

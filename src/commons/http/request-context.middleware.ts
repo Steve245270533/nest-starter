@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { Injectable, Logger } from "@nestjs/common";
 
-import { AppConfigService } from "../config/configuration.js";
-import { requestContext } from "../logger/request-context.js";
+import { AppConfigService } from "@/commons/config/configuration.js";
+import { requestContext } from "@/commons/logger/request-context.js";
 
 import type { NestMiddleware } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
@@ -40,19 +40,25 @@ export class RequestContextMiddleware implements NestMiddleware {
     const path = req.originalUrl.split("?")[0];
     // 使用 close 而非 finish，确保客户端提前断连或异常过滤器调用 response.destroy() 时仍能记录访问日志。
     res.once("close", () => {
-      const durationMs = (
-        Number(process.hrtime.bigint() - start) / 1_000_000
-      ).toFixed(1);
-      const line = `${req.method} ${path} ${res.statusCode} ${durationMs}ms`;
+      const durationMs = Number(
+        (Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1),
+      );
+      const entry = {
+        message: `${req.method} ${path} ${res.statusCode} ${durationMs}ms`,
+        method: req.method,
+        path,
+        statusCode: res.statusCode,
+        durationMs,
+      };
       if (res.statusCode >= 500) {
-        this.logger.error(line, undefined, "HTTP");
+        this.logger.error(entry, undefined, "HTTP");
         return;
       }
       if (res.statusCode >= 400) {
-        this.logger.warn(line, "HTTP");
+        this.logger.warn(entry, "HTTP");
         return;
       }
-      this.logger.log(line, "HTTP");
+      this.logger.log(entry, "HTTP");
     });
   }
 }

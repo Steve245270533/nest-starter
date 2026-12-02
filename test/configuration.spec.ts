@@ -8,12 +8,12 @@ import { Test } from "@nestjs/testing";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 import request from "supertest";
 
-import { AppController } from "../src/app.controller.js";
-import { ConfigModule } from "../src/commons/config/config.module.js";
-import { loadConfiguration } from "../src/commons/config/configuration.js";
-import { configureApp } from "../src/commons/http/configure-app.js";
-import { HttpCommonModule } from "../src/commons/http/http-common.module.js";
-import { LoggerModule } from "../src/commons/logger/logger.module.js";
+import { AppController } from "@/app.controller.js";
+import { ConfigModule } from "@/commons/config/config.module.js";
+import { loadConfiguration } from "@/commons/config/configuration.js";
+import { configureApp } from "@/commons/http/configure-app.js";
+import { HttpCommonModule } from "@/commons/http/http-common.module.js";
+import { LoggerModule } from "@/commons/logger/logger.module.js";
 
 import type { INestApplication } from "@nestjs/common";
 

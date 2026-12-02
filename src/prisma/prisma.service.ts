@@ -1,8 +1,8 @@
+import { PrismaClient } from "@generated/client.js";
 import { Injectable } from "@nestjs/common";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
-import { PrismaClient } from "../../prisma/generated/client.js";
-import { AppConfigService } from "../commons/config/configuration.js";
+import { AppConfigService } from "@/commons/config/configuration.js";
 
 import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 

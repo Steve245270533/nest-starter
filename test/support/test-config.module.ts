@@ -3,9 +3,9 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import {
   AppConfigService,
   loadConfiguration,
-} from "../../src/commons/config/configuration.js";
+} from "@/commons/config/configuration.js";
 
-import type { Configuration } from "../../src/commons/config/configuration.js";
+import type { Configuration } from "@/commons/config/configuration.js";
 import type { DynamicModule } from "@nestjs/common";
 
 class TestConfigModule {}
