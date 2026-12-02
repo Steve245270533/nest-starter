@@ -78,7 +78,7 @@ void describe("Nest starter (e2e)", () => {
 
     const path = `/api/user/${user.id}`;
     await api.get(path).expect(200, { code: 200, msg: "success", data: user });
-    const page = await api.get("/api/user/all?pageSize=1&page=1").expect(200);
+    const page = await api.get("/api/user?pageSize=1&page=1").expect(200);
     const {
       data: { list, total },
     } = UserPageResponseSchema.parse(page.body);
@@ -114,7 +114,7 @@ void describe("Nest starter (e2e)", () => {
       (await api.get("/api/user?page=1&pageSize=2").expect(200)).body,
     ).data;
     const second = UserPageResponseSchema.parse(
-      (await api.get("/api/user/all?page=2&pageSize=1").expect(200)).body,
+      (await api.get("/api/user?page=2&pageSize=1").expect(200)).body,
     ).data;
     assert.equal(firstTwo.list.length, 2);
     assert.deepEqual(second.list, [firstTwo.list[1]]);

@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "./dist-test",
     "declaration": false,
-    "tsBuildInfoFile": "./dist-test/tsconfig.test.tsbuildinfo"
+    "incremental": false
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "prisma/generated/**/*.ts"]
 }

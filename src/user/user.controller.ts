@@ -39,7 +39,7 @@ import type { UserIdDto } from "./dto/user.dto.js";
 export class UserController {
   constructor(private readonly users: UserService) {}
 
-  @Get("")
+  @Get()
   @ApiOperation({ summary: "获取用户列表" })
   @ApiOkResponse({ standardSchema: UserPageResponseSchema })
   async findAll(@Query({ schema: UserQuerySchema }) query: UserQueryDto) {
@@ -47,7 +47,7 @@ export class UserController {
     return Result.page(list, total);
   }
 
-  @Post("create")
+  @Post()
   @ApiOperation({ summary: "创建用户" })
   @ApiCreatedResponse({ standardSchema: UserResponseSchema })
   async create(@Body({ schema: CreateUserSchema }) body: CreateUserDto) {

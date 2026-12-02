@@ -47,14 +47,14 @@ void describe("User validation messages", () => {
     { body: { name: "张三", age: 0 }, message: "年龄不能小于1" },
     { body: { name: "张三", age: -1 }, message: "年龄不能小于1" },
     { body: { name: 123, age: 18 }, message: "姓名必须是字符串" },
-    { body: { name: "张三", age: "18" }, message: "年龄必须是32位整数" },
-    { body: { name: "张三", age: 1.5 }, message: "年龄必须是32位整数" },
+    { body: { name: "张三", age: "18" }, message: "年龄必须是整数" },
+    { body: { name: "张三", age: 1.5 }, message: "年龄必须是整数" },
   ];
 
   for (const { body, message } of cases) {
     void it(`returns ${message} for ${JSON.stringify(body)}`, async () => {
       await request(app.getHttpServer())
-        .post("/api/user/create")
+        .post("/api/user")
         .send(body)
         .expect(400, { code: 400, msg: message, data: null });
     });

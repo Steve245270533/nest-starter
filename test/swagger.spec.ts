@@ -86,7 +86,7 @@ void it("uses business model names and reuses user models across endpoints", asy
           },
         },
       },
-      "/api/user/create": {
+      "/api/user": {
         post: {
           requestBody: {
             content: {
