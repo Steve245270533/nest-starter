@@ -12,6 +12,6 @@
   ],
   "compilerOptions": {
     "rootDir": ".",
-    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo"
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.build.tsbuildinfo"
   }
 }

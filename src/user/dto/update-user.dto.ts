@@ -1,6 +1,6 @@
-import { z } from "zod";
-
 import { CreateUserSchema } from "./create-user.dto.js";
+
+import type { z } from "zod";
 
 export const UpdateUserSchema = CreateUserSchema.partial()
   .refine(({ name, age }) => name !== undefined || age !== undefined, {

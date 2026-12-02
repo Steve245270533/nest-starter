@@ -1,6 +1,9 @@
+port: 8080
 app:
   name: nest-starter
-  logger: true
   cors: true
   prefix: /api
   # version: ["1"]
+log:
+  file: true
+  access: true

@@ -1,18 +1,45 @@
-import { Catch, HttpException, HttpStatus, Logger } from "@nestjs/common";
+import {
+  Catch,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+} from "@nestjs/common";
 
 import { Result } from "../../utils/result.js";
 
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 
+@Injectable()
 @Catch()
 export class HttpExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger(HttpExceptionsFilter.name);
+  constructor(private readonly logger: Logger) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
-    const response = host.switchToHttp().getResponse<Response>();
-    if (!(exception instanceof HttpException)) {
-      this.logger.error(exception);
+    const ctx = host.switchToHttp();
+    const request = ctx.getRequest<Request>();
+    const response = ctx.getResponse<Response>();
+
+    const httpException =
+      exception instanceof HttpException ? exception : undefined;
+    if (!httpException) {
+      const error = exception instanceof Error ? exception : undefined;
+      this.logger.error(
+        `${request.method} ${request.path} - ${error?.message ?? String(exception)}`,
+        error?.stack,
+        HttpExceptionsFilter.name,
+      );
+    }
+
+    if (response.headersSent) {
+      if (!response.writableEnded) {
+        response.destroy();
+      }
+      return;
+    }
+
+    if (!httpException) {
       response
         .status(HttpStatus.INTERNAL_SERVER_ERROR)
         .json(
@@ -24,12 +51,14 @@ export class HttpExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    const status = exception.getStatus();
-    const payload = exception.getResponse();
+    const status = httpException.getStatus();
+    const payload = httpException.getResponse();
     const message =
       typeof payload === "string"
         ? payload
-        : "message" in payload
+        : typeof payload === "object" &&
+            payload !== null &&
+            "message" in payload
           ? payload.message
           : undefined;
     const firstMessage: unknown = Array.isArray(message) ? message[0] : message;
@@ -39,7 +68,9 @@ export class HttpExceptionsFilter implements ExceptionFilter {
       .json(
         Result.fail(
           status,
-          typeof firstMessage === "string" ? firstMessage : exception.message,
+          typeof firstMessage === "string"
+            ? firstMessage
+            : httpException.message,
         ),
       );
   }

@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 import { PrismaClient } from "../../prisma/generated/client.js";
+import { AppConfigService } from "../commons/config/configuration.js";
 
 import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 
@@ -11,9 +11,9 @@ export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  constructor(config: ConfigService) {
+  constructor(config: AppConfigService) {
     super({
-      adapter: new PrismaMariaDb(config.getOrThrow<string>("DATABASE_URL")),
+      adapter: new PrismaMariaDb(config.get("database.url", { infer: true })),
     });
   }
 

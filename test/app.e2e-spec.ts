@@ -5,7 +5,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 
 import { AppModule } from "../src/app.module.js";
-import { configureApp } from "../src/commons/configure-app.js";
+import { configureApp } from "../src/commons/http/configure-app.js";
 import { PrismaService } from "../src/prisma/prisma.service.js";
 import {
   UserPageResponseSchema,

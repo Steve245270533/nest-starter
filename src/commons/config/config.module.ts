@@ -1,8 +1,12 @@
-import { Module } from "@nestjs/common";
-import { ConfigModule as NestConfigModule } from "@nestjs/config";
+import { Global, Module } from "@nestjs/common";
+import {
+  ConfigService,
+  ConfigModule as NestConfigModule,
+} from "@nestjs/config";
 
-import configuration from "./configuration.js";
+import configuration, { AppConfigService } from "./configuration.js";
 
+@Global()
 @Module({
   imports: [
     NestConfigModule.forRoot({
@@ -10,5 +14,7 @@ import configuration from "./configuration.js";
       load: [configuration],
     }),
   ],
+  providers: [{ provide: AppConfigService, useExisting: ConfigService }],
+  exports: [AppConfigService],
 })
 export class ConfigModule {}

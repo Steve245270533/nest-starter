@@ -6,24 +6,15 @@
   "editor.guides.bracketPairs": "active",
   "files.autoSave": "afterDelay",
   "git.confirmSync": false,
-  "workbench.startupEditor": "newUntitledFile",
   "editor.suggestSelection": "first",
   "editor.acceptSuggestionOnCommitCharacter": false,
-  "css.lint.propertyIgnoredDueToDisplay": "ignore",
   "editor.quickSuggestions": {
     "other": true,
     "comments": true,
     "strings": true
   },
-  "files.associations": {
-    "editor.snippetSuggestions": "top"
-  },
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
   },
-  "iconify.excludes": [
-    "el"
-  ],
-  "vscodeCustomCodeColor.highlightValueColor": "#b392f0",
   "editor.defaultFormatter": "oxc.oxc-vscode"
 }

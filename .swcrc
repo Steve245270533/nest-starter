@@ -2,10 +2,17 @@
   "$schema": "https://swc.rs/schema.json",
   "sourceMaps": true,
   "jsc": {
+    "target": "es2023",
+    "keepClassNames": true,
     "parser": {
       "syntax": "typescript",
       "decorators": true,
       "dynamicImport": true
+    },
+    "transform": {
+      "legacyDecorator": true,
+      "decoratorMetadata": true,
+      "useDefineForClassFields": false
     }
   },
   "minify": false,

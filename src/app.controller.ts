@@ -1,12 +1,10 @@
 import { Controller, Get, Logger, Query, Version } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { z } from "zod";
 
+import { AppConfigService } from "./commons/config/configuration.js";
 import { responseSchema } from "./commons/dto/index.js";
 import { Result } from "./commons/utils/result.js";
-
-import type { Configuration } from "./commons/config/configuration.js";
 
 const HelloQuerySchema = z.object({
   name: z.string().describe("用户名称").optional(),
@@ -19,7 +17,7 @@ const HelloResponseSchema = responseSchema(z.string()).meta({
 export class AppController {
   constructor(
     private readonly logger: Logger,
-    private readonly configService: ConfigService<Configuration>,
+    private readonly configService: AppConfigService,
   ) {}
 
   @Get()
@@ -29,7 +27,7 @@ export class AppController {
     { name }: z.infer<typeof HelloQuerySchema>,
   ) {
     this.logger.log(
-      `appName: ${this.configService.get("app", { infer: true })?.name}, name: ${name}`,
+      `appName: ${this.configService.get("app.name", { infer: true })}, name: ${name}`,
       AppController.name,
     );
     return Result.ok(`hello ${name}`);

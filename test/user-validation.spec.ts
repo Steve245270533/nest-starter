@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
-import { ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 
-import { configureApp } from "../src/commons/configure-app.js";
+import { configureApp } from "../src/commons/http/configure-app.js";
+import { HttpCommonModule } from "../src/commons/http/http-common.module.js";
 import { CreateUserSchema } from "../src/user/dto/create-user.dto.js";
 import { UpdateUserSchema } from "../src/user/dto/update-user.dto.js";
 import { UserController } from "../src/user/user.controller.js";
 import { UserService } from "../src/user/user.service.js";
+import { createTestConfigModule } from "./support/test-config.module.js";
 
 import type { INestApplication } from "@nestjs/common";
 
@@ -18,16 +19,11 @@ void describe("User validation messages", () => {
 
   before(async () => {
     const module = await Test.createTestingModule({
+      imports: [createTestConfigModule(), HttpCommonModule],
       controllers: [UserController],
-      providers: [
-        { provide: UserService, useValue: {} },
-        {
-          provide: ConfigService,
-          useValue: { getOrThrow: () => ({ prefix: "api" }) },
-        },
-      ],
+      providers: [{ provide: UserService, useValue: {} }],
     }).compile();
-    app = module.createNestApplication();
+    app = module.createNestApplication({ logger: false });
     await configureApp(app);
     await app.init();
   });

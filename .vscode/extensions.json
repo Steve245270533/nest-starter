@@ -1,17 +1,11 @@
 {
   "recommendations": [
-    "christian-kohler.path-intellisense",
-    "warmthsea.vscode-custom-code-color",
-    "vscode-icons-team.vscode-icons",
-    "stylelint.vscode-stylelint",
-    "bradlc.vscode-tailwindcss",
     "oxc.oxc-vscode",
+    "Prisma.prisma",
     "redhat.vscode-yaml",
-    "csstools.postcss",
     "mikestead.dotenv",
+    "christian-kohler.path-intellisense",
     "eamodio.gitlens",
-    "antfu.iconify",
-    "Vue.volar",
     "EditorConfig.EditorConfig"
   ]
 }

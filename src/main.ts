@@ -2,14 +2,16 @@ import { NestFactory } from "@nestjs/core";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 
 import { AppModule } from "./app.module.js";
-import { configureApp } from "./commons/configure-app.js";
+import { AppConfigService } from "./commons/config/configuration.js";
+import { configureApp } from "./commons/http/configure-app.js";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
   app.enableShutdownHooks();
   await configureApp(app);
-  await app.listen(process.env.PORT ?? 8080);
+  const config = app.get(AppConfigService);
+  await app.listen(config.get("port", { infer: true }));
 }
 
 void bootstrap();
