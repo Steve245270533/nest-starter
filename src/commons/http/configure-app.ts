@@ -1,23 +1,28 @@
 import { VERSION_NEUTRAL, VersioningType } from "@nestjs/common";
+import helmet from "helmet";
 
 import { AppConfigService } from "@/commons/config/configuration.js";
 import { setupSwagger } from "@/commons/swagger/setupSwagger.js";
 
 import { RequestContextMiddleware } from "./request-context.middleware.js";
 
-import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 
-export async function configureApp(app: INestApplication) {
+export async function configureApp(app: NestExpressApplication) {
   const config = app.get(AppConfigService);
   const settings = config.get("app", { infer: true });
+  const docsEnabled = config.get("env", { infer: true }) !== "production";
 
+  app.set("trust proxy", settings.trustProxy);
+  // 最先注册以覆盖文档、解析失败等所有响应；Swagger UI / Knife4j 仅在非生产环境提供，其前端资源与默认 CSP 不兼容，故此时关闭 CSP。
+  app.use(helmet({ contentSecurityPolicy: !docsEnabled }));
   if (settings.cors) app.enableCors();
   app.setGlobalPrefix(settings.prefix);
   app.enableVersioning({
     type: VersioningType.URI,
     defaultVersion: settings.version ?? VERSION_NEUTRAL,
   });
-  if (config.get("env", { infer: true }) !== "production") {
+  if (docsEnabled) {
     await setupSwagger(app);
   }
 

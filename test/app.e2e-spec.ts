@@ -12,11 +12,11 @@ import {
   UserResponseSchema,
 } from "@/user/dto/user.dto.js";
 
-import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { OpenAPIObject } from "@nestjs/swagger";
 
 void describe("Nest starter (e2e)", () => {
-  let app: INestApplication<Parameters<typeof request>[0]>;
+  let app: NestExpressApplication;
   let prisma: PrismaService;
   const testUserIds: number[] = [];
 
@@ -24,7 +24,7 @@ void describe("Nest starter (e2e)", () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    app = module.createNestApplication();
+    app = module.createNestApplication<NestExpressApplication>();
     prisma = app.get(PrismaService);
     await configureApp(app);
     await app.init();

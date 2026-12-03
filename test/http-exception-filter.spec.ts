@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import { Writable } from "node:stream";
 import { after, before, describe, it } from "node:test";
+import { setTimeout } from "node:timers/promises";
 
 import { Prisma } from "@generated/client.js";
 import {
+  BadGatewayException,
   BadRequestException,
   Controller,
   Get,
   Logger,
   NotFoundException,
   Param,
+  Req,
   Res,
 } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -27,8 +30,8 @@ import { Result } from "@/commons/utils/result.js";
 
 import { createTestConfigModule } from "./support/test-config.module.js";
 
-import type { INestApplication } from "@nestjs/common";
-import type { Response } from "express";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import type { Request, Response } from "express";
 import type { Logger as WinstonLogger } from "winston";
 
 @Controller("errors")
@@ -52,6 +55,22 @@ class ErrorController {
   @Get("business")
   business() {
     throw new NotFoundException("用户不存在");
+  }
+
+  @Get("bad-gateway")
+  badGateway() {
+    throw new BadGatewayException("upstream private details");
+  }
+
+  @Get("slow")
+  async slow() {
+    await setTimeout(100);
+    return Result.ok(null);
+  }
+
+  @Get("client")
+  client(@Req() req: Request) {
+    return Result.ok({ ip: req.ip, protocol: req.protocol });
   }
 
   @Get("validation")
@@ -78,7 +97,7 @@ class ErrorController {
 }
 
 void describe("HTTP exception responses and request tracing", () => {
-  let app: INestApplication<Parameters<typeof request>[0]>;
+  let app: NestExpressApplication;
   const logs: Array<{
     level: "log" | "warn" | "error";
     message:
@@ -87,8 +106,9 @@ void describe("HTTP exception responses and request tracing", () => {
           message: string;
           method: string;
           path: string;
-          statusCode: number;
+          statusCode?: number;
           durationMs: number;
+          aborted?: boolean;
         };
     stack?: string;
     context?: string;
@@ -125,7 +145,9 @@ void describe("HTTP exception responses and request tracing", () => {
         },
       })
       .compile();
-    app = module.createNestApplication({ logger: false });
+    app = module.createNestApplication<NestExpressApplication>({
+      logger: false,
+    });
     await configureApp(app);
     await app.init();
   });
@@ -314,7 +336,33 @@ void describe("HTTP exception responses and request tracing", () => {
       logs.filter((entry) => entry.context === "HttpExceptionsFilter").length,
       1,
     );
-    assert.equal(logs.filter((entry) => entry.context === "HTTP").length, 1);
+    const accessLogs = logs.filter((entry) => entry.context === "HTTP");
+    assert.equal(accessLogs.length, 1);
+    assert.partialDeepStrictEqual(accessLogs[0], {
+      level: "warn",
+      message: { path: "/api/errors/stream-fail", aborted: true },
+    });
+  });
+
+  void it("marks access logs as aborted when the client disconnects early", async () => {
+    logs.length = 0;
+    await assert.rejects(
+      request(app.getHttpServer()).get("/api/errors/slow").timeout(20),
+      { code: "ECONNABORTED" },
+    );
+    await setTimeout(200);
+
+    const accessLogs = logs.filter((entry) => entry.context === "HTTP");
+    assert.equal(accessLogs.length, 1);
+    const entry = accessLogs[0];
+    assert.ok(entry && typeof entry.message === "object");
+    assert.equal(entry.level, "warn");
+    assert.match(
+      entry.message.message,
+      /^GET \/api\/errors\/slow aborted [\d.]+ms$/,
+    );
+    assert.equal(entry.message.aborted, true);
+    assert.equal(entry.message.statusCode, undefined);
   });
 
   void it("preserves a completed response when the handler throws", async () => {
@@ -338,14 +386,65 @@ void describe("HTTP exception responses and request tracing", () => {
     });
   });
 
-  void it("returns the first validation message", async () => {
+  void it("returns every validation message", async () => {
     await request(app.getHttpServer())
       .get("/api/errors/validation")
       .expect(400, {
         code: 400,
-        msg: "姓名不能为空",
+        msg: "姓名不能为空; 年龄不能为空",
         data: null,
       });
+  });
+
+  void it("hides 5xx HttpException details from clients and logs them", async () => {
+    logs.length = 0;
+    await request(app.getHttpServer())
+      .get("/api/errors/bad-gateway")
+      .expect(502, { code: 502, msg: "Internal server error", data: null });
+
+    const errors = logs.filter(
+      (entry) => entry.context === "HttpExceptionsFilter",
+    );
+    assert.equal(errors.length, 1);
+    assert.equal(
+      errors[0]?.message,
+      "GET /api/errors/bad-gateway - upstream private details",
+    );
+    assert.equal(typeof errors[0]?.stack, "string");
+  });
+
+  void it("does not log 4xx HttpException as errors", async () => {
+    logs.length = 0;
+    await request(app.getHttpServer()).get("/api/errors/business").expect(404);
+    assert.equal(
+      logs.filter((entry) => entry.context === "HttpExceptionsFilter").length,
+      0,
+    );
+  });
+
+  void it("applies helmet headers while keeping docs usable outside production", async () => {
+    const api = await request(app.getHttpServer())
+      .get("/api/errors/trace")
+      .expect(200);
+    assert.equal(api.headers["x-powered-by"], undefined);
+    assert.equal(api.headers["x-content-type-options"], "nosniff");
+    assert.equal(api.headers["content-security-policy"], undefined);
+
+    const docs = await request(app.getHttpServer())
+      .get("/doc.html")
+      .expect(200);
+    assert.equal(docs.headers["x-powered-by"], undefined);
+    assert.equal(docs.headers["content-security-policy"], undefined);
+  });
+
+  void it("ignores X-Forwarded-* headers when trust proxy is disabled", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/errors/client")
+      .set("X-Forwarded-For", "203.0.113.10")
+      .set("X-Forwarded-Proto", "https")
+      .expect(200);
+    assert.partialDeepStrictEqual(res.body, { data: { protocol: "http" } });
+    assert.ok(!res.text.includes("203.0.113.10"));
   });
 });
 
@@ -364,8 +463,8 @@ void it("emits production access metadata as top-level JSON fields through Nest 
     ],
     controllers: [ErrorController],
   }).compile();
-  const app: INestApplication<Parameters<typeof request>[0]> =
-    module.createNestApplication({
+  const app: NestExpressApplication =
+    module.createNestApplication<NestExpressApplication>({
       logger: false,
     });
   const winston = app.get<WinstonLogger>(WINSTON_MODULE_PROVIDER);
@@ -413,6 +512,18 @@ void it("emits production access metadata as top-level JSON fields through Nest 
       assert.ok(Number.isFinite(entry.durationMs));
       assert.ok(!lines.join("").includes("secret"));
     }
+
+    const res = await request(app.getHttpServer())
+      .get("/api/errors/client")
+      .set("X-Forwarded-For", "203.0.113.10")
+      .set("X-Forwarded-Proto", "https")
+      .expect(200, {
+        code: 200,
+        msg: "success",
+        data: { ip: "203.0.113.10", protocol: "https" },
+      });
+    assert.equal(res.headers["x-powered-by"], undefined);
+    assert.equal(typeof res.headers["content-security-policy"], "string");
   } finally {
     await app.close();
   }

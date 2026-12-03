@@ -44,6 +44,13 @@ const FileConfigSchema = z.strictObject({
       error: "app.prefix 不能为空或根路径 /",
     }),
     version: z.array(z.string()).optional(),
+    // 透传给 Express 的 trust proxy：false 不信任代理头，数字为信任的代理层数，字符串/数组为可信代理地址或子网。
+    trustProxy: z.union([
+      z.boolean(),
+      z.int().nonnegative(),
+      z.string().min(1),
+      z.array(z.string().min(1)),
+    ]),
   }),
   log: z.strictObject({
     file: z.boolean(),

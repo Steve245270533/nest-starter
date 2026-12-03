@@ -13,10 +13,10 @@ import { UserService } from "@/user/user.service.js";
 
 import { createTestConfigModule } from "./support/test-config.module.js";
 
-import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 
 void describe("User validation messages", () => {
-  let app: INestApplication<Parameters<typeof request>[0]>;
+  let app: NestExpressApplication;
 
   before(async () => {
     const module = await Test.createTestingModule({
@@ -24,7 +24,9 @@ void describe("User validation messages", () => {
       controllers: [UserController],
       providers: [{ provide: UserService, useValue: {} }],
     }).compile();
-    app = module.createNestApplication({ logger: false });
+    app = module.createNestApplication<NestExpressApplication>({
+      logger: false,
+    });
     await configureApp(app);
     await app.init();
   });
@@ -33,27 +35,30 @@ void describe("User validation messages", () => {
     await app?.close();
   });
 
+  const name = (message: string) => ({ path: "name", message });
+  const age = (message: string) => ({ path: "age", message });
   const cases = [
-    { body: {}, message: "姓名不能为空" },
-    { body: { age: 18 }, message: "姓名不能为空" },
-    { body: { name: null, age: 18 }, message: "姓名不能为空" },
-    { body: { name: "", age: 18 }, message: "姓名不能为空" },
-    { body: { name: "   ", age: 18 }, message: "姓名不能为空" },
-    { body: { name: "张三" }, message: "年龄不能为空" },
-    { body: { name: "张三", age: null }, message: "年龄不能为空" },
-    { body: { name: "张三", age: 0 }, message: "年龄不能小于1" },
-    { body: { name: "张三", age: -1 }, message: "年龄不能小于1" },
-    { body: { name: 123, age: 18 }, message: "姓名必须是字符串" },
-    { body: { name: "张三", age: "18" }, message: "年龄必须是整数" },
-    { body: { name: "张三", age: 1.5 }, message: "年龄必须是整数" },
+    { body: {}, errors: [name("姓名不能为空"), age("年龄不能为空")] },
+    { body: { age: 18 }, errors: [name("姓名不能为空")] },
+    { body: { name: null, age: 18 }, errors: [name("姓名不能为空")] },
+    { body: { name: "", age: 18 }, errors: [name("姓名不能为空")] },
+    { body: { name: "   ", age: 18 }, errors: [name("姓名不能为空")] },
+    { body: { name: "张三" }, errors: [age("年龄不能为空")] },
+    { body: { name: "张三", age: null }, errors: [age("年龄不能为空")] },
+    { body: { name: "张三", age: 0 }, errors: [age("年龄不能小于1")] },
+    { body: { name: "张三", age: -1 }, errors: [age("年龄不能小于1")] },
+    { body: { name: 123, age: 18 }, errors: [name("姓名必须是字符串")] },
+    { body: { name: "张三", age: "18" }, errors: [age("年龄必须是整数")] },
+    { body: { name: "张三", age: 1.5 }, errors: [age("年龄必须是整数")] },
   ];
 
-  for (const { body, message } of cases) {
-    void it(`returns ${message} for ${JSON.stringify(body)}`, async () => {
+  for (const { body, errors } of cases) {
+    const msg = errors.map(({ message }) => message).join("; ");
+    void it(`returns ${msg} for ${JSON.stringify(body)}`, async () => {
       await request(app.getHttpServer())
         .post("/api/user")
         .send(body)
-        .expect(400, { code: 400, msg: message, data: null });
+        .expect(400, { code: 400, msg, data: errors });
     });
   }
 
@@ -72,6 +77,10 @@ void describe("User validation messages", () => {
     await request(app.getHttpServer())
       .patch("/api/user/1")
       .send({ age: 0 })
-      .expect(400, { code: 400, msg: "年龄不能小于1", data: null });
+      .expect(400, {
+        code: 400,
+        msg: "年龄不能小于1",
+        data: [age("年龄不能小于1")],
+      });
   });
 });

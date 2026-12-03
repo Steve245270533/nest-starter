@@ -8,8 +8,8 @@ export class Result {
     return { code, msg, data };
   }
 
-  static fail(code: number, msg: string): ResponseDTO<null> {
-    return { code, msg, data: null };
+  static fail<T>(code: number, msg: string, data: T): ResponseDTO<T> {
+    return { code, msg, data };
   }
 
   static page<T>(list: T[], total: number): PaginationResponseDTO<T> {

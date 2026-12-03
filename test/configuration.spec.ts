@@ -15,7 +15,7 @@ import { configureApp } from "@/commons/http/configure-app.js";
 import { HttpCommonModule } from "@/commons/http/http-common.module.js";
 import { LoggerModule } from "@/commons/logger/logger.module.js";
 
-import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 
 void describe("Configuration loading and validation", () => {
   const baseEnv: NodeJS.ProcessEnv = {
@@ -126,13 +126,15 @@ void describe("Configuration loading and validation", () => {
   void it("wires ConfigModule, LoggerModule, and HttpCommonModule in Nest DI", async () => {
     const previousUrl = process.env.DATABASE_URL;
     process.env.DATABASE_URL ??= baseEnv.DATABASE_URL;
-    let app: INestApplication<Parameters<typeof request>[0]> | undefined;
+    let app: NestExpressApplication | undefined;
     try {
       const moduleRef = await Test.createTestingModule({
         imports: [ConfigModule, LoggerModule, HttpCommonModule],
         controllers: [AppController],
       }).compile();
-      app = moduleRef.createNestApplication({ bufferLogs: true });
+      app = moduleRef.createNestApplication<NestExpressApplication>({
+        bufferLogs: true,
+      });
       app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
       await configureApp(app);
       await app.init();

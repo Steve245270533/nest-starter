@@ -16,7 +16,7 @@ import { UserService } from "@/user/user.service.js";
 
 import { createTestConfigModule } from "./support/test-config.module.js";
 
-import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 
 void it("uses business model names and reuses user models across endpoints", async () => {
   const module = await Test.createTestingModule({
@@ -27,8 +27,8 @@ void it("uses business model names and reuses user models across endpoints", asy
       { provide: UserService, useValue: {} },
     ],
   }).compile();
-  const app: INestApplication<Parameters<typeof request>[0]> =
-    module.createNestApplication();
+  const app: NestExpressApplication =
+    module.createNestApplication<NestExpressApplication>();
   try {
     app.setGlobalPrefix("api");
     app.enableVersioning({ type: VersioningType.URI });
@@ -135,8 +135,8 @@ void it("skips Swagger and Knife4j setup in production", async () => {
     controllers: [AppController],
     providers: [Logger],
   }).compile();
-  const app: INestApplication<Parameters<typeof request>[0]> =
-    module.createNestApplication({ logger: false });
+  const app: NestExpressApplication =
+    module.createNestApplication<NestExpressApplication>({ logger: false });
   try {
     await configureApp(app);
     await app.init();

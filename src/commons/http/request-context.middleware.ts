@@ -43,6 +43,20 @@ export class RequestContextMiddleware implements NestMiddleware {
       const durationMs = Number(
         (Number(process.hrtime.bigint() - start) / 1_000_000).toFixed(1),
       );
+      // 仅在数据完整 flush 到 socket 后 writableFinished 才为 true；未写完即关闭时单独标记 aborted。
+      if (!res.writableFinished) {
+        this.logger.warn(
+          {
+            message: `${req.method} ${path} aborted ${durationMs}ms`,
+            method: req.method,
+            path,
+            durationMs,
+            aborted: true,
+          },
+          "HTTP",
+        );
+        return;
+      }
       const entry = {
         message: `${req.method} ${path} ${res.statusCode} ${durationMs}ms`,
         method: req.method,

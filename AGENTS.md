@@ -40,6 +40,6 @@
 
 - 代码变更运行相关检查：`pnpm lint`、`pnpm build`；按影响补充或运行测试，纯文档修改检查内容与差异即可。
 - 测试使用 `node:test`、`node:assert/strict`、`@nestjs/testing` 和 Supertest，沿用 `test/` 的模式，不另引入测试框架。
-- `pnpm test` 运行全部测试，`pnpm test:e2e` 运行端到端测试；涉及数据库时需配置 `DATABASE_URL` 并应用迁移，清理仅限本次测试创建的数据。
+- `pnpm test` 运行单元测试（`test/**/*.spec.ts`，不含 E2E），`pnpm test:e2e` 运行端到端测试（`test/**/*.e2e-spec.ts`），`pnpm test:cov` 统计单元测试覆盖率；涉及数据库时需配置 `DATABASE_URL` 并应用迁移，清理仅限本次测试创建的数据。
 - 模型变更按需执行 `pnpm db:migrate --name <name>` 和 `pnpm prisma:generate`；应用已有迁移使用 `pnpm db:deploy`。
 - 测试真实业务行为及改动风险，尽量少用 Mock；不为凑覆盖率增加测试、注释或文档。未运行或失败的检查如实说明。

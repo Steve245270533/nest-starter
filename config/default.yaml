@@ -3,6 +3,8 @@ app:
   name: nest-starter
   cors: true
   prefix: /api
+  # 直连时保持 false；部署在 Nginx/ALB 等反向代理后按代理层数或可信地址配置，例如 1、loopback、["10.0.0.0/8"]
+  trustProxy: false
   # version: ["1"]
 log:
   file: true

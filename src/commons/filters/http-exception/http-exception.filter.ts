@@ -8,6 +8,8 @@ import {
 
 import { Result } from "@/commons/utils/result.js";
 
+import { ValidationException } from "./validation.exception.js";
+
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import type { Request, Response } from "express";
 
@@ -23,7 +25,11 @@ export class HttpExceptionsFilter implements ExceptionFilter {
 
     const httpException =
       exception instanceof HttpException ? exception : undefined;
-    if (!httpException) {
+    const status =
+      httpException?.getStatus() ?? HttpStatus.INTERNAL_SERVER_ERROR;
+    // 5xx 统一记录错误与堆栈，且不向客户端透传原始文案（包括业务或第三方库抛出的 5xx HttpException）。
+    const serverError = status >= 500;
+    if (serverError) {
       const error = exception instanceof Error ? exception : undefined;
       this.logger.error(
         `${request.method} ${request.path} - ${error?.message ?? String(exception)}`,
@@ -39,38 +45,34 @@ export class HttpExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    if (!httpException) {
+    if (!httpException || serverError) {
       response
-        .status(HttpStatus.INTERNAL_SERVER_ERROR)
-        .json(
-          Result.fail(
-            HttpStatus.INTERNAL_SERVER_ERROR,
-            "Internal server error",
-          ),
-        );
+        .status(status)
+        .json(Result.fail(status, "Internal server error", null));
       return;
     }
 
-    const status = httpException.getStatus();
     const payload = httpException.getResponse();
     const message =
-      typeof payload === "string"
-        ? payload
-        : typeof payload === "object" &&
-            payload !== null &&
-            "message" in payload
-          ? payload.message
-          : undefined;
-    const firstMessage: unknown = Array.isArray(message) ? message[0] : message;
+      typeof payload === "object" && "message" in payload
+        ? payload.message
+        : payload;
+    const data =
+      httpException instanceof ValidationException
+        ? httpException.errors
+        : null;
 
     response
       .status(status)
       .json(
         Result.fail(
           status,
-          typeof firstMessage === "string"
-            ? firstMessage
-            : httpException.message,
+          typeof message === "string"
+            ? message
+            : Array.isArray(message)
+              ? message.join("; ")
+              : httpException.message,
+          data,
         ),
       );
   }
